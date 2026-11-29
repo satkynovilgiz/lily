@@ -8,47 +8,26 @@
   html,body{margin:0;height:100%;overflow:hidden}
   body{background:radial-gradient(ellipse at 50% 44%,#24121d 0%,#100a10 45%,#040305 80%);color:#fff3f7;font:14px/1.4 system-ui,sans-serif}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .controls{position:fixed;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:clamp(12px,3vw,28px);pointer-events:none}
+  .controls{position:fixed;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:clamp(12px,3vw,28px);pointer-events:none}
   .controls>*{pointer-events:auto}
-  button,summary{box-sizing:border-box;min-height:44px;padding:11px 15px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16;color:inherit;font:inherit;cursor:pointer}
-  button{flex-shrink:0}
-  summary:hover,button:hover{background:#2b1925}
+  button{box-sizing:border-box;min-height:44px;padding:11px 15px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16;color:inherit;font:inherit;cursor:pointer;margin-left:auto}
+  button:hover{background:#2b1925}
   :focus-visible{outline:2px solid #ff9fbf;outline-offset:3px}
-  details{min-width:0;max-width:100%}
-  summary span{color:#e0b5c9}
-  .player{box-sizing:border-box;width:min(360px,calc(100vw - 24px));margin-bottom:8px;padding:8px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16}
-  .player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:6px}
-  .player a{display:inline-block;margin:8px 4px 2px;color:#ffd0e0}
-  .controls:has(details[open]){flex-wrap:wrap}
+  .soundtrack{box-sizing:border-box;width:min(250px,100%);padding:8px 12px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16}
+  .soundtrack small{color:#e0b5c9}
+  audio{display:block;width:100%;height:42px;margin-top:4px;color-scheme:dark}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-label="Animated point-cloud lilies" role="img"></canvas>
 <div class="controls">
-  <details id="soundtrack">
-    <summary>Angel <span>· Massive Attack</span></summary>
-    <div class="player">
-      <a href="https://www.youtube.com/watch?v=hbe3CQamF8k" target="_blank" rel="noopener">Watch on YouTube</a>
-    </div>
-  </details>
+  <div class="soundtrack">
+    <div id="track-title">Angel · Massive Attack <small>(preview)</small></div>
+    <audio aria-labelledby="track-title" controls autoplay
+      src="https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/db/af/6e/dbaf6e32-911f-be9d-e2b0-0e48189d14fe/mzaf_14963447783895938076.plus.aac.p.m4a"></audio>
+  </div>
   <button id="motion" type="button">Pause motion</button>
 </div>
-<script>
-const soundtrack = document.getElementById('soundtrack');
-soundtrack.addEventListener('toggle', () => {
-  const panel = soundtrack.querySelector('.player');
-  if (!soundtrack.open) {
-    panel.querySelector('iframe')?.remove();
-    return;
-  }
-  if (panel.querySelector('iframe')) return;
-  const player = document.createElement('iframe');
-  player.title = 'Angel by Massive Attack — official music video';
-  player.src = 'https://www.youtube-nocookie.com/embed/hbe3CQamF8k?autoplay=1';
-  player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-  panel.prepend(player);
-});
-</script>
 <script>
 
 const TAU = Math.PI * 2;
