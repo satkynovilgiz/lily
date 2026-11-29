@@ -5,17 +5,55 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lily Point-Lines</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{background:radial-gradient(ellipse at 50% 44%,#24121d 0%,#100a10 45%,#040305 80%);color:#fff3f7;font:14px/1.4 system-ui,sans-serif}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .controls{position:fixed;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:clamp(12px,3vw,28px);pointer-events:none}
+  .controls>*{pointer-events:auto}
+  button,summary{box-sizing:border-box;min-height:44px;padding:11px 15px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16;color:inherit;font:inherit;cursor:pointer}
+  button{flex-shrink:0}
+  summary:hover,button:hover{background:#2b1925}
+  :focus-visible{outline:2px solid #ff9fbf;outline-offset:3px}
+  details{min-width:0;max-width:100%}
+  summary span{color:#e0b5c9}
+  .player{box-sizing:border-box;width:min(360px,calc(100vw - 24px));margin-bottom:8px;padding:8px;border:1px solid #6d4b5d;border-radius:12px;background:#170f16}
+  .player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:6px}
+  .player a{display:inline-block;margin:8px 4px 2px;color:#ffd0e0}
+  .controls:has(details[open]){flex-wrap:wrap}
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" aria-label="Animated point-cloud lilies" role="img"></canvas>
+<div class="controls">
+  <details id="soundtrack">
+    <summary>Angel <span>· Massive Attack</span></summary>
+    <div class="player">
+      <a href="https://www.youtube.com/watch?v=hbe3CQamF8k" target="_blank" rel="noopener">Watch on YouTube</a>
+    </div>
+  </details>
+  <button id="motion" type="button">Pause motion</button>
+</div>
+<script>
+const soundtrack = document.getElementById('soundtrack');
+soundtrack.addEventListener('toggle', () => {
+  const panel = soundtrack.querySelector('.player');
+  if (!soundtrack.open) {
+    panel.querySelector('iframe')?.remove();
+    return;
+  }
+  if (panel.querySelector('iframe')) return;
+  const player = document.createElement('iframe');
+  player.title = 'Angel by Massive Attack — official music video';
+  player.src = 'https://www.youtube-nocookie.com/embed/hbe3CQamF8k?autoplay=1';
+  player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  panel.prepend(player);
+});
+</script>
 <script>
 
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
-const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const gl = cv.getContext('webgl', { antialias: true });
 
 let _s = 20261110;
 function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
@@ -308,19 +346,30 @@ addEventListener('resize', resize); resize();
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
-let paused = false, t = 0, last = performance.now();
-addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches, t = 0, last = performance.now();
+const motion = document.getElementById('motion');
+function updateMotionLabel() { motion.textContent = paused ? 'Resume motion' : 'Pause motion'; }
+motion.addEventListener('click', () => { paused = !paused; updateMotionLabel(); });
+updateMotionLabel();
+addEventListener('keydown', e => {
+  if (e.key === ' ' && !e.repeat && e.target === document.body) {
+    e.preventDefault();
+    motion.click();
+  }
+});
 
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
-  mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
+  if (!paused) {
+    mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
+  }
   const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.28, ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   // R = Rx * Ry  (column-major)
   const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
   const asp = cv.width / cv.height;
   gl.depthMask(true);   // must be on, or the depth buffer is never cleared
-  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.uniformMatrix3fv(U.uR, false, R);
   gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
@@ -332,7 +381,9 @@ function frameLoop(now) {
   gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
   bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
 
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
   gl.uniform1f(U.uAlpha, 0.2);
   bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
   gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
